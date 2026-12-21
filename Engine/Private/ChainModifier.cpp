@@ -585,6 +585,8 @@ const ClassReflectionInfo *ChainModifier::Get_RuntimeReflectionInfo() const
 			AddRuntimeProperty(result.properties, PropertyType::Float, "runtime.windStartRatio", "Wind Start", ChainRuntimeOffset(&ChainModifierDesc::RuntimeSettings::windStartRatio), 0.01f, -1.f, 1.f);
 			AddRuntimeProperty(result.properties, PropertyType::Float, "runtime.windWeightScale", "Wind Weight", ChainRuntimeOffset(&ChainModifierDesc::RuntimeSettings::windWeightScale), 0.01f, -1.f, 5.f);
 			AddRuntimeProperty(result.properties, PropertyType::Float, "runtime.constraintDeadzone", "Const Dead", ChainRuntimeOffset(&ChainModifierDesc::RuntimeSettings::constraintDeadzone), 0.001f, 0.f, 10.f);
+			AddRuntimeProperty(result.properties, PropertyType::Bool, "runtime.experimentShiftPrevByCorrection", "Q1 Prev Shift", ChainRuntimeOffset(&ChainModifierDesc::RuntimeSettings::experimentShiftPrevByCorrection));
+			AddRuntimeProperty(result.properties, PropertyType::Bool, "runtime.experimentRelengthAfterBend", "Q2 Relength", ChainRuntimeOffset(&ChainModifierDesc::RuntimeSettings::experimentRelengthAfterBend));
 
 			return result;
 		}();
@@ -596,6 +598,43 @@ void ChainModifier::On_RuntimeReflectionChanged(ModelCom *model, const PropertyI
 {
 	UNREFERENCED_PARAMETER(model);
 	UNREFERENCED_PARAMETER(property);
+}
+
+bool ChainModifier::Compute_RuntimeLengthError(double &outMeanPercent, double &outMaxPercent) const
+{
+	outMeanPercent = 0.0;
+	outMaxPercent = 0.0;
+	if (!_chainsInitialized)
+	{
+		return false;
+	}
+
+	double sum = 0.0;
+	uint32 count = 0;
+	for (const auto &chain : _chains)
+	{
+		for (const auto &node : chain.nodes)
+		{
+			if (node.parentNodeIndex < 0 || node.isVirtualAnchor || node.isVirtualTip || node.length <= 1.e-5f)
+			{
+				continue;
+			}
+
+			const auto &parentNode = chain.nodes[node.parentNodeIndex];
+			if (parentNode.isVirtualAnchor)
+			{
+				continue;
+			}
+
+			const double error = fabs(Vec3::Distance(node.position, parentNode.position) - node.length) / node.length * 100.0;
+			sum += error;
+			outMaxPercent = (std::max)(outMaxPercent, error);
+			++count;
+		}
+	}
+
+	outMeanPercent = count > 0 ? sum / count : 0.0;
+	return true;
 }
 
 void ChainModifier::RuntimeRebuild(ModelCom *model)
@@ -826,7 +865,9 @@ void ChainModifier::Solve_Verlet(ModelCom *model, float timeDelta, const Matrix 
 	const float constraintDeadzone = std::max(_desc.runtime.constraintDeadzone, 0.f);
 	const float constraintDeadzoneSq = constraintDeadzone * constraintDeadzone;
 	const bool useConstraintDeadzone = constraintDeadzoneSq > 0.f;
-	const auto applyConstraintTarget = [useConstraintDeadzone, constraintDeadzoneSq](BoneChainNode &node, const Vec3 &target)
+	const bool shiftPrevByCorrection = _desc.runtime.experimentShiftPrevByCorrection;
+	const bool relengthAfterBend = _desc.runtime.experimentRelengthAfterBend;
+	const auto applyConstraintTarget = [useConstraintDeadzone, constraintDeadzoneSq, shiftPrevByCorrection](BoneChainNode &node, const Vec3 &target)
 		{
 			const Vec3 correction = target - node.position;
 			if (useConstraintDeadzone && correction.LengthSquared() <= constraintDeadzoneSq)
@@ -834,6 +875,35 @@ void ChainModifier::Solve_Verlet(ModelCom *model, float timeDelta, const Matrix 
 				return;
 			}
 
+			node.position = target;
+			// Experiment Q1: move prevPosition by the same correction, so the next SolveVerlet
+			// does not read it back as velocity.
+			if (shiftPrevByCorrection)
+			{
+				node.prevPosition += correction;
+			}
+		};
+	// Experiment Q2: the bend Lerp blends two points on the length sphere, so the chord ends up
+	// shorter than node.length. Put the node back on the sphere (no deadzone, so the length is exact).
+	const auto relengthNode = [relengthAfterBend, shiftPrevByCorrection](BoneChainNode &node, const BoneChainNode &parentNode)
+		{
+			if (!relengthAfterBend)
+			{
+				return;
+			}
+
+			const Vec3 parentToNode = node.position - parentNode.position;
+			const float currentDist = parentToNode.Length();
+			if (currentDist <= 0.0001f)
+			{
+				return;
+			}
+
+			const Vec3 target = parentNode.position + (parentToNode / currentDist) * node.length;
+			if (shiftPrevByCorrection)
+			{
+				node.prevPosition += target - node.position;
+			}
 			node.position = target;
 		};
 
@@ -1029,6 +1099,7 @@ void ChainModifier::Solve_Verlet(ModelCom *model, float timeDelta, const Matrix 
 			{
 				const Vec3 limitedTarget = parentNode.position + limitedWorldDir * node.length;
 				applyConstraintTarget(node, Vec3::Lerp(node.position, limitedTarget, nodeShapeStiffness));
+				relengthNode(node, parentNode);
 			}
 
 			if (_desc.collision.enableCollision)
@@ -1119,6 +1190,7 @@ void ChainModifier::Solve_Verlet(ModelCom *model, float timeDelta, const Matrix 
 			{
 				const Vec3 limitedTarget = parentNode.position + limitedWorldDir * node.length;
 				applyConstraintTarget(node, Vec3::Lerp(node.position, limitedTarget, nodeShapeStiffness));
+				relengthNode(node, parentNode);
 			}
 
 			if (_desc.collision.enableCollision)

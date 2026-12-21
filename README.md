@@ -62,6 +62,8 @@ MainEditor / ScreenFx_View
 
 [Morph 변환·런타임 연결](docs/EXPERIMENTS.md)은 시도와 한계를 함께 정리했습니다. 최종 Facial 런타임 전체를 개인 구현으로 제시하지 않습니다.
 
+[Simon 머리카락 비교 실험](docs/HAIR_COMPARE.md)은 PhysicsModifier로 바꾼 뒤 ChainModifier와 같은 조건에서 다시 잰 사후 검증 기록입니다.
+
 ## 공개 범위와 기준 버전
 
 - 기준: 원본 기본 브랜치 `dev`의 2차 녹화 버전, `743f2a13ba350eadd2858541ff264eeeee095597` (2026-08-02).

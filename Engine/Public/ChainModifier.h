@@ -139,6 +139,11 @@ public:
 			float windStartRatio{ -1.f };                  // 0 이상이면 체인 앞쪽 몇 %부터 바람을 적용할지 직접 지정
 			float windWeightScale{ -1.f };                 // 0 이상이면 바람 가중치 세기를 직접 지정
 			float constraintDeadzone{ 0.f };               // constraint 보정 미세 떨림을 무시할 거리
+
+			// Verlet comparison experiment (exp/simon-verlet-q1-q2). Both default to false, which keeps
+			// the original solve unchanged.
+			bool experimentShiftPrevByCorrection{ false }; // Q1: move prevPosition by each constraint correction
+			bool experimentRelengthAfterBend{ false };     // Q2: re-apply the segment length after the bend limit
 		} runtime{};
 	};
 
@@ -193,6 +198,9 @@ public:
 	Vec3 Get_RuntimeGroupRootRotationOffset(size_t groupIndex) const;
 	void Set_RuntimeGroupRootRotationOffset(size_t groupIndex, const Vec3& offsetDegrees);
 	void Set_RuntimeTestOwnerMotion(bool enabled, const Vec3& delta);
+	// Verlet comparison experiment: segment length drift of the simulated bone nodes, in percent of
+	// node.length (pinned nodes and virtual tips skipped). Returns false before the chains exist.
+	bool Compute_RuntimeLengthError(double& outMeanPercent, double& outMaxPercent) const;
 
 public:
 	void ResetPose(ModelCom *model);

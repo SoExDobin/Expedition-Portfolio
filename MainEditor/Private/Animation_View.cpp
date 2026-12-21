@@ -872,6 +872,7 @@ void Animation_View::Pre_Render()
     const float dt = min(ImGui::GetIO().DeltaTime, 1.f / 30.f);
     float previewEffectTimeDelta = dt;
     Lock_PreviewObjectToOrigin(previewRenderObject);
+    Apply_HairComparePlacement();
     if (_showPreviewSkyBackdrop)
         Update_PreviewSkyBackdrop(dt);
 
@@ -888,9 +889,12 @@ void Animation_View::Pre_Render()
 
         Update_PreviewAnimSpeedStates(previewTimeDelta); // ANS_AnimSpeed??sampling ?熬곣뫖????⑤챷???怨룻뒍 ?熬곣뫗??preview ??繹????쒖┣???꾩룆?餓??꾩룇瑗???類ｋ펲.
         Update_PreviewRootControllerStates(previewTimeDelta);
+        Sync_ComparePreviewPlayback(); // same animation index, time and speed as the PhysX clone before both advance by the same dt
         PreviewObjectHelpers::Update_PreviewObject(previewRenderObject, 0.f, false);
+        PreviewObjectHelpers::Update_PreviewObject(_comparePreviewRootObject, 0.f, false);
         Update_ModifierPreviewMotionTest(previewTimeDelta);
         PreviewObjectHelpers::Update_PreviewObject(previewRenderObject, previewTimeDelta, false, true);
+        PreviewObjectHelpers::Update_PreviewObject(_comparePreviewRootObject, previewTimeDelta, false, true);
         const float currentTimeSec = _previewModelCom ? _previewModelCom->Get_CurrentAnimationTimeSec() : previousTimeSec;
         Update_PreviewPlayEffectNotifies(previousTimeSec, currentTimeSec, previewEffectTimeDelta);
         Update_PreviewScreenFxCueStates(dt);
@@ -957,6 +961,11 @@ void Animation_View::Render()
     }
     if (_requestFocusOnOpen)
         ImGui::SetNextWindowFocus();
+    if (_compareFocusFrames > 0)
+    {
+        ImGui::SetNextWindowFocus();
+        --_compareFocusFrames;
+    }
 
     _isFocused = false;
     _isHovered = false;
@@ -992,16 +1001,21 @@ void Animation_View::Render()
 
         const float availableHeight = ImGui::GetContentRegionAvail().y;
         const float minTopSectionHeight = 240.f;
-        const float maxTopSectionHeight = max(minTopSectionHeight, availableHeight - 260.f);
+        const bool isHairCompareLayout = _comparePreviewRootObject != nullptr;
+        // Hair comparison needs the preview more than the sequencer: keep only the playback row and a short track area.
+        const float bottomReserveHeight = isHairCompareLayout ? 170.f : 260.f;
+        const float maxTopSectionHeight = max(minTopSectionHeight, availableHeight - bottomReserveHeight);
         _topSectionHeight = std::clamp(_topSectionHeight, minTopSectionHeight, maxTopSectionHeight);
 
         if (ImGui::BeginChild("AnimationTopSection", ImVec2(0.f, _topSectionHeight), false))
         {
-            if (ImGui::BeginTable("AnimationViewTopLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV))
+            // Separate table id in compare mode so its narrower side columns do not overwrite the normal widths.
+            const char* topLayoutId = isHairCompareLayout ? "AnimationViewTopLayoutHairCompare" : "AnimationViewTopLayout";
+            if (ImGui::BeginTable(topLayoutId, 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV))
             {
-                ImGui::TableSetupColumn("ClipBrowser", ImGuiTableColumnFlags_WidthFixed, 320.f);
+                ImGui::TableSetupColumn("ClipBrowser", ImGuiTableColumnFlags_WidthFixed, isHairCompareLayout ? 210.f : 320.f);
                 ImGui::TableSetupColumn("Preview", ImGuiTableColumnFlags_WidthStretch);
-                ImGui::TableSetupColumn("SelectedDetail", ImGuiTableColumnFlags_WidthFixed, 380.f);
+                ImGui::TableSetupColumn("SelectedDetail", ImGuiTableColumnFlags_WidthFixed, isHairCompareLayout ? 330.f : 380.f);
                 ImGui::TableNextRow();
 
                 ImGui::TableSetColumnIndex(0);
@@ -1112,6 +1126,7 @@ void Animation_View::Open_FromAsset(const wstring& modelPath, const string& mode
     _selectedLiveModelTargetIndex = -1;
     _pendingDockId = preferredDockId;
     _requestFocusOnOpen = true;
+    _isCompareLayoutApplied = false;
 
     _modelGuid = modelGuid;
     _currentAnimationName = preferredAnimationName;
@@ -1155,6 +1170,7 @@ void Animation_View::Open_FromModelComponent(const Shared<ModelCom>& modelCom, c
     _sourceModelPath = sourceModelPath;
     _pendingDockId = preferredDockId;
     _requestFocusOnOpen = focusOnOpen;
+    _isCompareLayoutApplied = false;
 
     _modelGuid = _sourceModelPath.empty() ? string{} : GAME->Ensure_AssetGUID(_sourceModelPath, "Model");
     _currentAnimationName = preferredAnimationName;
@@ -1268,6 +1284,15 @@ void Animation_View::Refresh_LivePreviewBinding(const Shared<GameObject>& previe
     }
 }
 
+namespace
+{
+    Client::Mon_Simon_Hair* Find_PreviewSimonHair(const Shared<GameObject>& rootObject)
+    {
+        const Shared<ContainerObject> container = dynamic_pointer_cast<ContainerObject>(rootObject);
+        return container ? dynamic_cast<Client::Mon_Simon_Hair*>(container->Get_PartObject(L"Part_Hair")) : nullptr;
+    }
+}
+
 void Animation_View::Rebuild_PreviewClone()
 {
     Reset_PreviewClone();
@@ -1305,6 +1330,76 @@ void Animation_View::Rebuild_PreviewClone()
         PreviewObjectHelpers::Find_GameObjectByKey(_previewRootObject, _previewOwnerObjectKey);
     _previewModelCom =
         PreviewObjectHelpers::Find_ModelComponentBySourcePath(previewOwnerObject, _sourceModelPath);
+
+    Rebuild_ComparePreviewClone(liveRootObject);
+}
+
+void Animation_View::Rebuild_ComparePreviewClone(const Shared<GameObject>& liveRootObject)
+{
+    _comparePreviewRootObject.reset();
+    _comparePreviewModelCom.reset();
+
+    if (!_hairCompareEnabled || liveRootObject == nullptr || _previewRootObject == nullptr)
+        return;
+
+    if (Find_PreviewSimonHair(_previewRootObject) == nullptr)
+        return;
+
+    _comparePreviewRootObject = GAME->Instantiate_GameObjectJson(liveRootObject->To_Json());
+    if (_comparePreviewRootObject == nullptr)
+        return;
+
+    PreviewObjectHelpers::Disable_PreviewAnimNotifyExecution(_comparePreviewRootObject);
+    PreviewObjectHelpers::Prime_PreviewObject(_comparePreviewRootObject);
+
+    const Shared<GameObject> compareOwnerObject =
+        PreviewObjectHelpers::Find_GameObjectByKey(_comparePreviewRootObject, _previewOwnerObjectKey);
+    _comparePreviewModelCom =
+        PreviewObjectHelpers::Find_ModelComponentBySourcePath(compareOwnerObject, _sourceModelPath);
+
+    if (Client::Mon_Simon_Hair* compareHair = Find_PreviewSimonHair(_comparePreviewRootObject))
+        compareHair->Set_VerletComparisonActive(true);
+
+    Apply_HairComparePlacement();
+
+    if (!_isCompareLayoutApplied)
+    {
+        _isCompareLayoutApplied = true;
+        _topSectionHeight = FLT_MAX; // clamped to the largest preview height in Render
+        _compareFocusFrames = 15;
+    }
+}
+
+void Animation_View::Apply_HairComparePlacement()
+{
+    if (_comparePreviewRootObject == nullptr || _previewRootObject == nullptr)
+        return;
+
+    // The preview camera looks from +Z toward the origin (LookAtLH), so screen right is world -X.
+    // Left of the screen: Chain (Verlet) clone. Right: PhysX (main preview clone).
+    constexpr float halfSpacing = 0.9f;
+    if (Shared<TransformCom> mainTransform = _previewRootObject->Get_Transform())
+        mainTransform->Set_WorldPosition(Vec3(-halfSpacing, 0.f, 0.f));
+    if (Shared<TransformCom> compareTransform = _comparePreviewRootObject->Get_Transform())
+        compareTransform->Set_WorldPosition(Vec3(halfSpacing, 0.f, 0.f));
+}
+
+void Animation_View::Sync_ComparePreviewPlayback()
+{
+    if (_previewModelCom == nullptr || _comparePreviewModelCom == nullptr)
+        return;
+
+    const uint32 animIndex = _previewModelCom->Get_CurrentAnimationIndex();
+    const bool isLoop = _previewModelCom->Is_AnimationLooping();
+    if (_comparePreviewModelCom->Get_CurrentAnimationIndex() != animIndex ||
+        _comparePreviewModelCom->Is_AnimationLooping() != isLoop)
+    {
+        _comparePreviewModelCom->Set_Animation(animIndex, isLoop);
+    }
+
+    _comparePreviewModelCom->Set_CurrentAnimationSpeed(_previewModelCom->Get_CurrentAnimationSpeed());
+    _comparePreviewModelCom->Set_AnimationPaused(_previewModelCom->Is_AnimationPaused());
+    _comparePreviewModelCom->Set_CurrentAnimationTimeSec(_previewModelCom->Get_CurrentAnimationTimeSec());
 }
 
 void Animation_View::Reset_PreviewClone()
@@ -1318,6 +1413,8 @@ void Animation_View::Reset_PreviewClone()
     Reset_PreviewWeaponEchoStates();
     _previewRootObject.reset();
     _previewModelCom.reset();
+    _comparePreviewRootObject.reset();
+    _comparePreviewModelCom.reset();
     _previewOwnerObjectKey.clear();
 }
 
@@ -2619,6 +2716,33 @@ void Animation_View::Draw_PreviewPanel()
             previewPos,
             ImVec2(previewPos.x + previewSize.x, previewPos.y + previewSize.y));
 
+        if (Client::Mon_Simon_Hair* compareHair = Find_PreviewSimonHair(_comparePreviewRootObject))
+        {
+            string chainLabel = "Chain (Verlet)";
+            if (ChainModifier* verletModifier = compareHair->Get_VerletComparisonModifier())
+            {
+                if (const auto* verletDesc = static_cast<const ChainModifier::ChainModifierDesc*>(verletModifier->Get_RuntimeReflectionTarget()))
+                {
+                    chainLabel += verletDesc->runtime.experimentShiftPrevByCorrection ? "   Q1 on" : "   Q1 off";
+                    chainLabel += verletDesc->runtime.experimentRelengthAfterBend ? "   Q2 on" : "   Q2 off";
+                }
+            }
+
+            auto drawTag = [&](const ImVec2& pos, const char* text)
+            {
+                const ImVec2 textSize = ImGui::CalcTextSize(text);
+                drawList->AddRectFilled(
+                    ImVec2(pos.x - 8.f, pos.y - 5.f),
+                    ImVec2(pos.x + textSize.x + 8.f, pos.y + textSize.y + 5.f),
+                    IM_COL32(0, 0, 0, 170),
+                    4.f);
+                drawList->AddText(pos, IM_COL32(240, 240, 240, 255), text);
+            };
+
+            constexpr const char* physxLabel = "PhysX";
+            drawTag(ImVec2(previewPos.x + 16.f, previewPos.y + 14.f), chainLabel.c_str());
+            drawTag(ImVec2(previewPos.x + previewSize.x - ImGui::CalcTextSize(physxLabel).x - 16.f, previewPos.y + 14.f), physxLabel);
+        }
     }
     else
     {
@@ -3474,6 +3598,48 @@ void Animation_View::Draw_ModifierRuntimePanel(const Shared<ModelCom>& playbackM
     const auto& modifiers = modifierModel->Get_Modifiers();
     bool hasEditableModifier = false;
 
+    // Simon hair comparison controls first, so Q1/Q2 stay visible without scrolling past the PhysX list.
+    if (Client::Mon_Simon_Hair* compareHair = Find_PreviewSimonHair(_comparePreviewRootObject))
+    {
+        hasEditableModifier = true;
+        ImGui::PushID("SimonHairCompare");
+        if (ImGui::CollapsingHeader("Hair Compare  (Left: Chain / Right: PhysX)", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ChainModifier* verletModifier = compareHair->Get_VerletComparisonModifier();
+            const Shared<ModelCom> compareHairModel = compareHair->Get_Component<ModelCom>();
+            const ClassReflectionInfo* verletInfo = verletModifier ? verletModifier->Get_RuntimeReflectionInfo() : nullptr;
+            void* verletTarget = verletModifier ? verletModifier->Get_RuntimeReflectionTarget() : nullptr;
+
+            if (verletTarget != nullptr)
+            {
+                auto* verletDesc = static_cast<ChainModifier::ChainModifierDesc*>(verletTarget);
+                ImGui::Checkbox("Q1 Prev Shift", &verletDesc->runtime.experimentShiftPrevByCorrection);
+                ImGui::SameLine();
+                ImGui::Checkbox("Q2 Relength", &verletDesc->runtime.experimentRelengthAfterBend);
+            }
+
+            if (ImGui::Button("Reset Both Poses", ImVec2(-FLT_MIN, 0.f)))
+            {
+                compareHair->Reset_VerletComparisonPose();
+                if (Client::Mon_Simon_Hair* physxHair = Find_PreviewSimonHair(_previewRootObject))
+                    physxHair->RuntimeResetPose();
+            }
+
+            if (verletInfo != nullptr && verletTarget != nullptr && ImGui::TreeNode("Chain (Verlet) Parameters"))
+            {
+                for (const PropertyInfo& property : verletInfo->properties)
+                {
+                    if (Inspector::Draw_ReflectionProperty(verletInfo->className, verletTarget, property))
+                        verletModifier->On_RuntimeReflectionChanged(compareHairModel.get(), property);
+                    ImGui::Spacing();
+                }
+                ImGui::TreePop();
+            }
+        }
+        ImGui::PopID();
+        ImGui::Separator();
+    }
+
     for (const Shared<AnimationModifier>& modifier : modifiers)
     {
         if (modifier == nullptr)
@@ -3756,7 +3922,8 @@ void Animation_View::Draw_ModifierRuntimePanel(const Shared<ModelCom>& playbackM
         hasEditableModifier = true;
 
         ImGui::PushID(simonHair);
-        if (ImGui::CollapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen))
+        const ImGuiTreeNodeFlags simonHeaderFlags = _comparePreviewRootObject ? ImGuiTreeNodeFlags_None : ImGuiTreeNodeFlags_DefaultOpen;
+        if (ImGui::CollapsingHeader(label, simonHeaderFlags))
         {
             if (ImGui::Button("Reset Pose"))
                 simonHair->RuntimeResetPose();
@@ -7254,11 +7421,15 @@ bool Animation_View::Should_DeferToCompanionPreview()
 
 Editor_Camera_Free::EDITOR_CAMERA_DESC Animation_View::Build_PreviewCameraDesc(const Shared<GameObject>& gameObject)
 {
-    UNREFERENCED_PARAMETER(gameObject);
-
     Editor_Camera_Free::EDITOR_CAMERA_DESC desc{};
     desc.eye = XMFLOAT4(1.15f, 1.35f, 5.2f, 1.f);
     desc.at = XMFLOAT4(0.25f, 1.0f, 0.f, 1.f);
+    if (Find_PreviewSimonHair(gameObject) != nullptr)
+    {
+        // Hair comparison: two Simons side by side, framed from the front.
+        desc.eye = XMFLOAT4(0.f, 1.5f, 6.2f, 1.f);
+        desc.at = XMFLOAT4(0.f, 1.2f, 0.f, 1.f);
+    }
     desc.fovy = XM_PIDIV4;
     desc.nearPlane = 0.1f;
     desc.farPlane = 500.f;

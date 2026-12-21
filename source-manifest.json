@@ -2254,10 +2254,11 @@
           "subject": "feat : ChainModifier 추가"
         }
       ],
-      "sourceCommit": "743f2a13ba350eadd2858541ff264eeeee095597",
-      "sourceBlob": "68862f8ddc6c9b046cb3c5727236509ff97156d6",
-      "sha256": "edc27274e372af7d854bb4a521f98f79567e51f774d61e44f42d8b8f762f5869",
-      "bytes": 55348
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "5824d2afd3a2b0502651208b59b32c4a8195bffe",
+      "sha256": "55dea312cfa158a1f4b769a6d3d153d9d48e707de60665480bda46a49d7913e0",
+      "bytes": 57815,
+      "note": "Updated with the 2026-12-21 hair compare experiment changes (Q1/Q2 flags, length error). authors = original snapshot history; experiment lines are SoExDobin. See docs/HAIR_COMPARE.md"
     },
     {
       "path": "Engine/Private/Channel.cpp",
@@ -3216,10 +3217,11 @@
           "subject": "feat : ChainModifier 추가"
         }
       ],
-      "sourceCommit": "743f2a13ba350eadd2858541ff264eeeee095597",
-      "sourceBlob": "241e9178755438fb48eab3c79d4383c86f0c4324",
-      "sha256": "3190695fa99f880485bdf104dd5ec5ee4038f2c9cb05a28455155b04de450e8c",
-      "bytes": 11281
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "17ac86d0602437a6b187ded328e1c6c342b531be",
+      "sha256": "b1d7bc9737d003db8dc2c1e1354f4c1d89dc98eb57deb862e5fd20f09f333181",
+      "bytes": 11906,
+      "note": "Updated with the 2026-12-21 hair compare experiment changes (Q1/Q2 flags, length error). authors = original snapshot history; experiment lines are SoExDobin. See docs/HAIR_COMPARE.md"
     },
     {
       "path": "Engine/Public/Channel.h",
@@ -3858,10 +3860,11 @@
           "subject": "feat : match Model & Client State #9"
         }
       ],
-      "sourceCommit": "743f2a13ba350eadd2858541ff264eeeee095597",
-      "sourceBlob": "cc12d6decf7b7046aff82ae5f4afd788b9c7b3b9",
-      "sha256": "20c9ff780d4714cae1a0fb168b64f4181360d6683cc8cf4277cf546ce4ce57bb",
-      "bytes": 270907
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "38a67f9ace2926496f0d9c02a03c3dc063a4b200",
+      "sha256": "f11ff93ba105c15f80a4a9bfc9c55191f78cd1b96d1dd34a7977bb7714d1d446",
+      "bytes": 279305,
+      "note": "Updated with the 2026-12-21 hair compare experiment changes (Q1/Q2 flags, length error). authors = original snapshot history; experiment lines are SoExDobin. See docs/HAIR_COMPARE.md"
     },
     {
       "path": "MainEditor/Private/AnimState_View.cpp",
@@ -3998,10 +4001,11 @@
           "subject": "feat : 주교 수도원장 1차 완성"
         }
       ],
-      "sourceCommit": "743f2a13ba350eadd2858541ff264eeeee095597",
-      "sourceBlob": "4ce4e9b9369ced7181e4726010573ac0639cd313",
-      "sha256": "885a610f7568d7528240fc4f84529f87d65ca894babd7a5aa5ad521ec9addd31",
-      "bytes": 21727
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "04590d4c9e00a26407868c808d451fc58e6570ba",
+      "sha256": "39ca7d26b883f720100735ab402eeb2c928e12901dc62b6e436e17ec72f769d4",
+      "bytes": 22306,
+      "note": "Updated with the 2026-12-21 hair compare experiment changes (Q1/Q2 flags, length error). authors = original snapshot history; experiment lines are SoExDobin. See docs/HAIR_COMPARE.md"
     },
     {
       "path": "MainEditor/Public/AnimState_View.h",
@@ -5413,6 +5417,88 @@
       "sourceBlob": "522cff9c435a2dfb2034371b4030d285ed31ac56",
       "sha256": "721c3ab79f0b61da7837a6c615ab7cdb0a2ea27247fc3606a0243310842c207a",
       "bytes": 2294
+    },
+    {
+      "path": "Client/Default/ChainModifierPreset.cpp",
+      "topic": "modifier",
+      "role": "shared-runtime",
+      "attribution": "shared-or-context",
+      "authors": null,
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "d71fe6b488cfb365adb0ac9e5a84909f3903f1f7",
+      "sha256": "908e0a0a497e44a5bf750bc8e96937260704805cf00dc708de50fc337833e6a3",
+      "bytes": 67614,
+      "note": "Base file authorship not computed (local clone is shallow). 2026-12-21 experiment changes are SoExDobin. See docs/HAIR_COMPARE.md"
+    },
+    {
+      "path": "Client/Default/ChainModifierPreset.h",
+      "topic": "modifier",
+      "role": "shared-runtime",
+      "attribution": "shared-or-context",
+      "authors": null,
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "fabcf884ab3a767e6df792fb849f137c0dd0957c",
+      "sha256": "4f1d30668c9c4f3e5ad4bc9fba1057617b25d8c105eaabe2002c7d01dfcf6096",
+      "bytes": 4840,
+      "note": "Base file authorship not computed (local clone is shallow). 2026-12-21 experiment changes are SoExDobin. See docs/HAIR_COMPARE.md"
+    },
+    {
+      "path": "Client/Private/Mon_Simon_Hair.cpp",
+      "topic": "modifier",
+      "role": "experimental",
+      "attribution": "shared-or-context",
+      "authors": null,
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "0d75f2303f43c25a255dc19b081d9f1cbc8aa918",
+      "sha256": "47b2383a7184d26bd92af597420a5d63a9f6d2f9a79b669ef4a089373c8e48c9",
+      "bytes": 10215,
+      "note": "Base file authorship not computed (local clone is shallow). 2026-12-21 experiment changes are SoExDobin. See docs/HAIR_COMPARE.md"
+    },
+    {
+      "path": "Client/Public/Mon_Simon_Hair.h",
+      "topic": "modifier",
+      "role": "experimental",
+      "attribution": "shared-or-context",
+      "authors": null,
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "3cd46831b402860e297017f01917f5fccff21cd9",
+      "sha256": "3512437944ba7fec9cf31e77201cc9e8acda2c2d2d6c0913e69610c718cfeeb9",
+      "bytes": 4058,
+      "note": "Base file authorship not computed (local clone is shallow). 2026-12-21 experiment changes are SoExDobin. See docs/HAIR_COMPARE.md"
+    },
+    {
+      "path": "MainEditor/Private/HairCompare_View.cpp",
+      "topic": "modifier",
+      "role": "experimental",
+      "attribution": "recorded-personal",
+      "authors": {
+        "SoExDobin": 1404
+      },
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "d0c904c432db128a85d7edf56112d49d57a40aba",
+      "sha256": "9041279ced9551d0d398bff2e693c9b6eca96ccbfae20cba924a38eb96c7cba4",
+      "bytes": 55838,
+      "note": "New in exp/simon-verlet-q1-q2 (2026-12-21). Code written with AI assistance at SoExDobin direction. See docs/HAIR_COMPARE.md"
+    },
+    {
+      "path": "MainEditor/Public/HairCompare_View.h",
+      "topic": "modifier",
+      "role": "experimental",
+      "attribution": "recorded-personal",
+      "authors": {
+        "SoExDobin": 210
+      },
+      "personalCommits": [],
+      "sourceCommit": "6305a76c208f31299f52a939c3b4b63374245605",
+      "sourceBlob": "3e27e01b393910a91edb0b37cb50a1dd009c8e96",
+      "sha256": "258ad56e34e5cb1cd652d0ecf674690590e78b8445c5594bbb9a86dd7b0959bf",
+      "bytes": 6568,
+      "note": "New in exp/simon-verlet-q1-q2 (2026-12-21). Code written with AI assistance at SoExDobin direction. See docs/HAIR_COMPARE.md"
     }
   ]
 }

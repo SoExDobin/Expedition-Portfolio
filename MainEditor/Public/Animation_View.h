@@ -269,6 +269,9 @@ private:
     void Sync_ModifierCollisionSource(const Shared<ModelCom>& modifierModel) const;
     void Rebuild_PreviewClone();
     void Reset_PreviewClone();
+    void Rebuild_ComparePreviewClone(const Shared<GameObject>& liveRootObject);
+    void Apply_HairComparePlacement();
+    void Sync_ComparePreviewPlayback();
 
     void Load_NotifyAsset();
     void Save_NotifyAsset();
@@ -454,6 +457,13 @@ private:
     int32 _selectedLiveModelTargetIndex = -1;
     Shared<GameObject> _previewRootObject{};
     Shared<ModelCom> _previewModelCom{};
+    // Simon hair side-by-side comparison (exp/simon-verlet-q1-q2): the main preview clone keeps
+    // PhysX, this second clone runs the ChainModifier (Verlet) solve. Both play the same animation time.
+    Shared<GameObject> _comparePreviewRootObject{};
+    Shared<ModelCom> _comparePreviewModelCom{};
+    bool _hairCompareEnabled{ true };
+    bool _isCompareLayoutApplied{ false };
+    int32 _compareFocusFrames{ 0 };
     Shared<RenderTarget> _previewRenderTarget{};
     Shared<Editor_Camera_Free> _previewCamera{};
     Shared<Client::SkyBoxFlow> _previewSkyBox{};
