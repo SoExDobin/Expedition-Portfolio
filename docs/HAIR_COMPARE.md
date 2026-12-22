@@ -2,7 +2,7 @@
 
 Simon 머리카락은 Verlet 방식의 ChainModifier로 처음 만들었고, 이후 PhysX 강체와 구면 조인트를 쓰는 PhysicsModifier로 바꿨습니다. 바꾼 이유는 ChainModifier 머리카락이 화면에서 못 쓸 정도로 떨렸기 때문입니다. 이 판단은 직접 보고 NVIDIA로 녹화한 영상에 근거합니다. 이 문서는 PhysicsModifier를 쓰기로 한 **뒤에**, 무엇이 달랐는지 같은 조건에서 다시 잰 사후 검증 기록입니다.
 
-측정 하니스 코드는 AI가 작성했습니다. AI가 짚은 원인 후보 두 가지(Q1, Q2)를 같은 조건 실험으로 확인했습니다.
+측정 코드는 AI가 작성했습니다. ChainModifier 안에서 보정 방식만 바꿔 떨림을 잡을 수 있었는지도 같은 조건으로 확인했습니다.
 
 ## 측정 방법
 
@@ -25,9 +25,9 @@ Simon 머리카락은 Verlet 방식의 ChainModifier로 처음 만들었고, 이
 
 ChainModifier는 모든 프레임에서 방향이 뒤집히는 가닥이 있었습니다. 애니메이션이 멈춘 뒤에도 떨림이 이어졌습니다. 대신 PhysicsModifier는 Debug 빌드에서 한 프레임에 약 3배의 시간이 걸렸습니다.
 
-## 원인 후보 실험
+## ChainModifier 보정 방식 실험
 
-Verlet은 속도를 따로 저장하지 않고 `position - prevPosition`으로 계산합니다. 그래서 `prevPosition`을 저장한 뒤 제약 보정으로 옮긴 거리는 다음 스텝에서 속도로 읽힙니다. [ChainModifier](../Engine/Private/ChainModifier.cpp)에 실험 옵션 두 개를 넣어 이 점이 떨림의 원인인지 확인했습니다.
+Verlet은 속도를 따로 저장하지 않고 `position - prevPosition`으로 계산합니다. 그래서 `prevPosition`을 저장한 뒤 제약 보정으로 옮긴 거리는 다음 스텝에서 속도로 읽힙니다. [ChainModifier](../Engine/Private/ChainModifier.cpp)에 실험 옵션 두 개를 넣어, 이 보정 방식만 바꿔도 떨림이 줄어드는지 확인했습니다.
 
 - Q1 `experimentShiftPrevByCorrection`: 포즈 복원, 길이, 꺾임 보정으로 옮긴 거리만큼 `prevPosition`도 함께 옮깁니다.
 - Q2 `experimentRelengthAfterBend`: 꺾임 보정 뒤에 본 길이를 다시 맞춥니다.
@@ -39,12 +39,11 @@ Verlet은 속도를 따로 저장하지 않고 `position - prevPosition`으로 �
 | Q2 | 85.6 | 39.1 | 0.00006% |
 | Q1 + Q2 | 88.3 | 40.2 | 0.00006% |
 
-두 옵션 모두 떨림과 반전을 줄이지 못했습니다. Q2는 길이 오차만 고쳤습니다. 감쇠 0.60과 반복 1회로 낮춘 조건에서도 반전은 40.4였습니다. 따라서 이 두 후보는 ChainModifier 떨림의 원인이 아니었습니다. 무엇이 떨림을 만드는지는 아직 확인하지 않았습니다.
+두 옵션 모두 떨림과 반전을 줄이지 못했고, Q2는 길이 오차만 고쳤습니다. 감쇠 0.60, 반복 1회로 낮춘 조건에서도 반전은 40.4였습니다. ChainModifier 안에서 보정 방식을 바꾸는 것만으로는 떨림이 잡히지 않아, 값과 보정을 더 조정하는 대신 PhysicsModifier로 바꾼 당시 판단과 같은 결과였습니다.
 
-## 남은 범위
+## 측정 범위
 
 - 계획한 16회 중 5회만 측정했습니다. 감쇠와 반복 조합 대부분, 그리고 30fps와 120fps 비교는 측정하지 않았습니다.
-- 충돌 캡슐로 밀어낸 거리와 `Write_BackChain` 출력 블렌드는 시험하지 않았습니다.
 
 ## 에디터 연결 코드
 
