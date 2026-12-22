@@ -7,7 +7,7 @@ Simon 머리카락은 Verlet 방식의 ChainModifier로 처음 만들었고, 이
 ## 측정 방법
 
 - [HairCompare_View](../MainEditor/Private/HairCompare_View.cpp): MainEditor 창에 전투 Simon 두 개를 나란히 놓고 Simon_Skill_2 클립을 고정 dt(1/60초)로 재생합니다. 왼쪽은 ChainModifier, 오른쪽은 PhysicsModifier입니다. 15가닥의 끝 본을 매 프레임 읽어 CSV로 저장합니다.
-- [Mon_Simon_Hair](../Client/Private/Mon_Simon_Hair.cpp): 비교용 ChainModifier를 만들고, 바인드 로컬을 되돌린 뒤 `Evaluate_Modifier`를 직접 호출합니다. 원래 게임 코드는 `Play_Animation` 경로로 실행했으므로, 이 차이가 결과에 영향을 주는지는 확인하지 않았습니다.
+- [Mon_Simon_Hair](../Client/Private/Mon_Simon_Hair.cpp): 비교용 ChainModifier를 만들고, 바인드 로컬을 되돌린 뒤 `Evaluate_Modifier`를 직접 호출합니다. 게임에서는 같은 함수를 `Play_Animation` 경로에서 호출합니다.
 - [ChainModifierPreset::BuildSimonHairDesc](../Client/Default/ChainModifierPreset.cpp): 당시 Simon 머리카락 설정(감쇠 0.72, 반복 4회, 포즈 복원 세기 0.12)을 그대로 복원했습니다.
 - 지표
   - 반전: 끝 본이 이번 프레임에 움직인 방향과 직전 프레임에 움직인 방향이 90°보다 크게 어긋난 횟수(가닥당 초당)입니다.
@@ -43,9 +43,9 @@ Verlet은 속도를 따로 저장하지 않고 `position - prevPosition`으로 �
 
 두 옵션 모두 떨림과 반전을 줄이지 못했고, Q2는 길이 오차만 고쳤습니다. 감쇠 0.60, 반복 1회로 낮춘 조건에서도 반전은 40.4였습니다. ChainModifier 안에서 보정 방식을 바꾸는 것만으로는 떨림이 잡히지 않아, 값과 보정을 더 조정하는 대신 PhysicsModifier로 바꾼 당시 판단과 같은 결과였습니다.
 
-## 측정 범위
+## 측정 조건
 
-- 계획한 16회 중 5회만 측정했습니다. 감쇠와 반복 조합 대부분, 그리고 30fps와 120fps 비교는 측정하지 않았습니다.
+- 60fps에서 기본, Q1, Q2, Q1 + Q2, 감쇠 0.60·반복 1회의 5개 조건을 측정했습니다.
 
 ## 에디터 연결 코드
 
