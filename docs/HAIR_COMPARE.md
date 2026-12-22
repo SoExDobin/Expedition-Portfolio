@@ -23,6 +23,8 @@ Simon 머리카락은 Verlet 방식의 ChainModifier로 처음 만들었고, 이
 | 애니메이션 정지 후 | 2초 안에 멈추지 않음, 남은 각도 42.0° | 1.9초에 멈춤, 남은 각도 1.4° |
 | 평가 시간 (Debug) | 3.7 ms | 12.3 ms |
 
+[비교 영상 (MP4)](hair-compare/hair-compare.mp4): 왼쪽 ChainModifier, 오른쪽 PhysicsModifier에 같은 공격 동작을 재생했습니다. 왼쪽은 아래 Q1, Q2 옵션을 켠 상태이며, 끈 상태와 떨림 수치가 거의 같습니다.
+
 ChainModifier는 모든 프레임에서 방향이 뒤집히는 가닥이 있었습니다. 애니메이션이 멈춘 뒤에도 떨림이 이어졌습니다. 대신 PhysicsModifier는 Debug 빌드에서 한 프레임에 약 3배의 시간이 걸렸습니다.
 
 ## ChainModifier 보정 방식 실험
